@@ -846,6 +846,36 @@ function App(){
   const [tripPreset,setTripPreset] = useState(null)
   const heroDraft = useRef(null)
   const [menu,setMenu] = useState(false)
+  const [currentSection,setCurrentSection] = useState(null)
+  const headerRef = useRef(null)
+  useEffect(() => {
+    const sections = nav.map(([, id]) => document.getElementById(id))
+    let frame = 0
+
+    function updateCurrentSection() {
+      frame = 0
+      const readingLine = headerRef.current.offsetHeight + 24
+      const lastSection = sections.at(-1)
+      const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+      const current = atBottom && lastSection.getBoundingClientRect().top < window.innerHeight
+        ? lastSection
+        : sections.findLast(section => section.getBoundingClientRect().top <= readingLine)
+      setCurrentSection(current?.id ?? null)
+    }
+
+    function scheduleUpdate() {
+      if (!frame) frame = window.requestAnimationFrame(updateCurrentSection)
+    }
+
+    updateCurrentSection()
+    window.addEventListener('scroll', scheduleUpdate, { passive: true })
+    window.addEventListener('resize', scheduleUpdate)
+    return () => {
+      window.removeEventListener('scroll', scheduleUpdate)
+      window.removeEventListener('resize', scheduleUpdate)
+      window.cancelAnimationFrame(frame)
+    }
+  }, [language])
   const [reservations,setReservations] = useState([])
   function choosePackage(offer) {
     const draft = heroDraft.current || {}
@@ -856,7 +886,7 @@ function App(){
   const open = (service = null, trip = null, fromDialog = false) => {setMenu(false);setBooking({service,trip,fromDialog})}
   return <>
     <div id="top" aria-hidden="true"/>
-    <header><div className="wrap header-row"><Logo/><nav aria-label={t("Основное меню")} className={menu ? 'nav open' : 'nav'}>{nav.map(([title,id]) => <a key={id} href={'#'+id} onClick={() => setMenu(false)}>{t(title)}</a>)}</nav><div className="header-tools"><div className="language-picker" role="group" aria-label={t("Язык сайта")}><button type="button" lang="ru" aria-label="Русский" aria-pressed={language === 'ru'} onClick={() => setLanguage('ru')}>RU</button><span aria-hidden="true">|</span><button type="button" lang="kk" aria-label="Қазақша" aria-pressed={language === 'kk'} onClick={() => setLanguage('kk')}>KZ</button></div><a className="header-whatsapp" href={whatsappContact} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">WhatsApp<WhatsAppIcon/></a><button className="icon-button menu" aria-label={menu ? t("Закрыть меню") : t("Открыть меню")} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button></div></div></header>
+    <header ref={headerRef}><div className="wrap header-row"><Logo/><nav aria-label={t("Основное меню")} className={menu ? 'nav open' : 'nav'}>{nav.map(([title,id]) => <a key={id} href={'#'+id} aria-current={currentSection === id ? 'location' : undefined} onClick={() => setMenu(false)}>{t(title)}</a>)}</nav><div className="header-tools"><div className="language-picker" role="group" aria-label={t("Язык сайта")}><button type="button" lang="ru" aria-label="Русский" aria-pressed={language === 'ru'} onClick={() => setLanguage('ru')}>RU</button><span aria-hidden="true">|</span><button type="button" lang="kk" aria-label="Қазақша" aria-pressed={language === 'kk'} onClick={() => setLanguage('kk')}>KZ</button></div><a className="header-whatsapp" href={whatsappContact} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">WhatsApp<WhatsAppIcon/></a><button className="icon-button menu" aria-label={menu ? t("Закрыть меню") : t("Открыть меню")} aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button></div></div></header>
     <main>
       <Hero onBook={open} preset={tripPreset} draftRef={heroDraft}/>
       <section className="benefits" aria-label={t("Преимущества")}><div className="wrap benefit-grid">
